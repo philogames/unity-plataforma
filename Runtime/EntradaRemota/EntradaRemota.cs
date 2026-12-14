@@ -7,12 +7,18 @@ using UnityEngine.InputSystem.LowLevel;
 namespace PhiloGames.Plataforma
 {
     /// <summary>
-    /// O teclado e o mouse de quem joga de longe (o Remote Play Together da Steam). Sem nada, a Steam <b>mistura</b> o
+    /// O teclado, o mouse e o controle de quem joga de longe (o Remote Play Together da Steam). Sem nada, a Steam <b>mistura</b> o
     /// teclado e o mouse do convidado aos da máquina do anfitrião: a Unity vê um <c>Keyboard</c> e um <c>Mouse</c> só, e o
     /// convidado de teclado disputa as teclas com o anfitrião. Com a entrada direta da <c>ISteamRemotePlay</c>, os eventos de
     /// cada convidado chegam por sessão, e cada convidado vira aqui um teclado e um mouse <b>virtuais</b> do Input System, à
     /// parte dos da máquina. Daí em diante, o jogo os trata como trata o teclado do jogador 2 no sofá: pelo pareamento de
-    /// aparelhos dele. O controle do convidado não passa por aqui: a Steam já o entrega como um controle à parte.
+    /// aparelhos dele.
+    ///
+    /// <b>O controle do convidado</b> a Steam já entrega como um controle Xbox à parte, mas <b>sem dizer de quem é</b>: para a
+    /// Unity, ele é igual a um que o anfitrião acabou de ligar. Aqui ele só ganha uma marca (<see cref="MarcarControle"/>),
+    /// que quem traduz põe, e o jogo lê pelo <see cref="EhRemoto"/>. A marca pode chegar um instante depois do aparelho, e
+    /// pode mudar no mesmo aparelho: o controle que sai do anfitrião e é ligado no convidado volta na mesma vaga, e a Unity
+    /// devolve o mesmo <c>Gamepad</c>. Daí o aviso <see cref="ControleMudou"/>, que o jogo precisa ouvir.
     ///
     /// <b>Nada aqui conhece a Steam</b>, no padrão da fachada <c>Loja</c>: quem traduz os eventos
     /// (<c>EntradaRemotaDaSteam</c>, noutro assembly) chama <see cref="Registrar"/> e os métodos do <see cref="Convidado"/>.
@@ -227,16 +233,54 @@ namespace PhiloGames.Plataforma
             return c;
         }
 
+        static readonly List<Gamepad> _controles = new List<Gamepad>();
+
+        /// <summary>Os controles que são de convidados de longe, agora.</summary>
+        public static IReadOnlyList<Gamepad> Controles => _controles;
+
+        /// <summary>
+        /// O dono de um controle mudou: ele passou a ser de um convidado de longe (<c>true</c>), ou voltou a ser da máquina
+        /// (<c>false</c>). O coop do jogo o troca de jogador.
+        /// </summary>
+        public static event Action<Gamepad, bool> ControleMudou;
+
+        /// <summary>
+        /// Diz se o controle é de um convidado de longe (quem traduz chama; um teste também). Só avisa quando muda. A marca
+        /// fica no aparelho que cai: o controle do convidado que volta já chega como dele.
+        /// </summary>
+        public static void MarcarControle(Gamepad g, bool deLonge)
+        {
+            if (g == null || _controles.Contains(g) == deLonge) return;
+            if (deLonge) _controles.Add(g); else _controles.Remove(g);
+            Debug.Log("[Plataforma] o controle " + g.name + (deLonge ? " é de um convidado de longe" : " é da máquina"));
+            ControleMudou?.Invoke(g, deLonge);
+        }
+
+        [Serializable]
+        class CapacidadesDoXInput { public int userIndex = -1; }
+
+        /// <summary>
+        /// A vaga XInput (0 a 3) de um controle no Windows, ou -1 se ele não chegou pelo XInput. É a única ponte entre o
+        /// <c>Gamepad</c> da Unity e o controle da Steam, que o conhece pela mesma vaga. A Unity a põe no <c>userIndex</c> das
+        /// capacidades do aparelho.
+        /// </summary>
+        public static int VagaDoXInput(InputDevice d)
+        {
+            if (d == null || d.description.interfaceName != "XInput" || string.IsNullOrEmpty(d.description.capabilities)) return -1;
+            try { return JsonUtility.FromJson<CapacidadesDoXInput>(d.description.capabilities)?.userIndex ?? -1; }
+            catch (ArgumentException) { return -1; }
+        }
+
         /// <summary>Tira o convidado da lista (os aparelhos ficam: quem os criou os remove).</summary>
         public static void Retirar(Convidado c)
         {
             if (c != null) _convidados.Remove(c);
         }
 
-        /// <summary>O aparelho é o teclado ou o mouse de um convidado de longe (nunca o da máquina do anfitrião).</summary>
-        public static bool EhRemoto(InputDevice d) => De(d) != null;
+        /// <summary>O aparelho é de um convidado de longe: o teclado, o mouse ou o controle dele (nunca o da máquina do anfitrião).</summary>
+        public static bool EhRemoto(InputDevice d) => De(d) != null || (d is Gamepad g && _controles.Contains(g));
 
-        /// <summary>O convidado dono do aparelho, ou nulo.</summary>
+        /// <summary>O convidado dono do teclado ou do mouse, ou nulo (o controle só tem a marca, e não o dono).</summary>
         public static Convidado De(InputDevice d)
         {
             if (d == null) return null;
@@ -319,8 +363,10 @@ namespace PhiloGames.Plataforma
         static void Limpar()
         {
             _convidados.Clear();
+            _controles.Clear();
             SessoesAbertas = 0;
             Chegou = null;
+            ControleMudou = null;
         }
     }
 }

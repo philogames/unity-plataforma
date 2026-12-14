@@ -4,6 +4,16 @@ tipo: nota
 
 # Changelog
 
+## 0.3.0 — 2026-12-14
+
+- **Novo:** a `EntradaRemota` diz de quem é cada **controle**. A Steam entrega o controle do convidado como um Xbox comum,
+  sem marca nenhuma, e um controle ligado na máquina dele ia para o jogador 1 (visto no Diorama Theme Park, numa sessão
+  de verdade). Agora a `EhRemoto` vale para o controle também, com a lista `Controles` e o aviso `ControleMudou`: o mesmo
+  `Gamepad` pode trocar de dono no meio do jogo.
+- A pergunta é a `ISteamInput::GetRemotePlaySessionID`, pela vaga XInput do controle, e só corre com convidado na
+  sessão. A doc da Valve não diz se ela responde num jogo que não usa o Steam Input. **Falta ver numa sessão de
+  verdade:** o log mostra `[Steam] o controle ...: vaga N, ..., sessão S`.
+
 ## 0.2.1 — 2026-12-14
 
 - **Corrigido:** a build IL2CPP podia sair **sem a Steam, e sem erro nenhum**. O linker da Unity remove o assembly de

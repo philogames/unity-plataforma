@@ -17,7 +17,7 @@ PhiloGames.
 | `EspelhoDeConquistas` | o que o jogador ganhou, num arquivo nosso (`conquistas.json` no `persistentDataPath`): responde sempre, com ou sem loja |
 | `ConfiguracaoDaLoja` | o asset do jogo com o App ID da Steam |
 | `LojaSteam` (assembly `PhiloGames.Plataforma.Steam`) | inicia a Steam, mantém os callbacks, desliga ao sair; conquistas e overlay |
-| `EntradaRemota` (assembly `PhiloGames.Plataforma.EntradaRemota`) | o teclado e o mouse de cada convidado do Remote Play Together, como aparelhos do Input System à parte dos da máquina |
+| `EntradaRemota` (assembly `PhiloGames.Plataforma.EntradaRemota`) | o teclado e o mouse de cada convidado do Remote Play Together, como aparelhos do Input System à parte dos da máquina, e a marca de qual controle é dele |
 | `EntradaRemotaDaSteam` (assembly `PhiloGames.Plataforma.Steam.EntradaRemota`) | liga a entrada direta da Steam e traduz os eventos para a `EntradaRemota`; sobe sozinha |
 | `ConferenciaDaBuild` (editor) | depois da build de PC: avisa se a DLL da Steam não foi junto, se falta App ID, ou se há `steam_appid.txt` na pasta |
 | `Tools~/steam-deploy/subir.ps1` | sobe a build pelo SteamPipe, conferindo antes o que ele não confere |
@@ -77,19 +77,22 @@ cena. Sem a Steam (cliente fechado, conta sem o app), o jogo roda inteiro, e o l
 **Jogo sem conquista** (uma demo) não chama `RegistrarCatalogo` nem `Desbloquear`: o espelho nunca toca o
 disco. A doc da Steam recomenda conquistas desligadas na demo.
 
-### O teclado e o mouse do convidado (Remote Play Together)
+### O teclado, o mouse e o controle do convidado (Remote Play Together)
 
-Sem isto, a Steam mistura o teclado e o mouse do convidado aos do anfitrião (o controle dele já chega separado). O jogo
+Sem isto, a Steam mistura o teclado e o mouse do convidado aos do anfitrião, e o controle dele chega como um Xbox comum, sem dizer de quem é. O jogo
 com asmdef referencia o `PhiloGames.Plataforma.EntradaRemota`, e o resto é do coop dele:
 
 ```csharp
 EntradaRemota.Chegou += convidado => jogador2.Parear(convidado.Aparelhos);   // o Parear é do jogo
+EntradaRemota.ControleMudou += (controle, deLonge) => TrocarODono(controle, deLonge);   // idem
 bool deLonge = EntradaRemota.EhRemoto(aparelho);   // para não dar o teclado do convidado ao jogador 1
 ```
 
 - Os aparelhos nascem no primeiro gesto do convidado no teclado ou no mouse, e não na conexão. `ComConvidados` diz se
   pode haver alguém de longe antes disso.
-- Num teste, `EntradaRemota.Registrar` com dois aparelhos simulados faz o papel da Steam.
+- O `ControleMudou` pode vir um instante depois do aparelho, e de novo no mesmo `Gamepad`: o controle que sai do
+  anfitrião e é ligado no convidado volta na mesma vaga.
+- Num teste, `EntradaRemota.Registrar` com dois aparelhos simulados, e a `MarcarControle`, fazem o papel da Steam.
 - A Steam pode recusar o pedido ao abrir o jogo: ele se repete enquanto houver convidado, e o log diz `[Steam] a entrada
   direta do Remote Play ligada`.
 

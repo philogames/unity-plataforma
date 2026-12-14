@@ -29,6 +29,10 @@ namespace PhiloGames.Plataforma.SteamIntegracao
     /// controle (o caso comum) nunca ganha um teclado fantasma. E ficam por PESSOA (o SteamID), e não por sessão: o
     /// convidado que cai e volta ganha uma sessão nova, e com aparelhos novos o jogador 2 ficaria sem os
     /// dele. Na queda, as teclas dele se soltam e os aparelhos ficam, parados.
+    ///
+    /// <b>O controle</b> não vem pela entrada direta (a <c>GetInput</c> só traz teclado e mouse): a Steam o entrega como um
+    /// controle Xbox comum. Quem sabe de que sessão ele é é a <c>ISteamInput::GetRemotePlaySessionID</c>, e a ponte até o
+    /// <c>Gamepad</c> da Unity é a vaga XInput (<see cref="ConferirOsControles"/>).
     /// </summary>
     static class EntradaRemotaDaSteam
     {
@@ -67,6 +71,7 @@ namespace PhiloGames.Plataforma.SteamIntegracao
             try
             {
                 if (!_ouvindo) Ouvir();
+                ConferirOsControles();
                 if (!_ligada && !Ativar()) return;
                 Drenar();
             }
@@ -139,6 +144,90 @@ namespace PhiloGames.Plataforma.SteamIntegracao
             }
             _pessoaDaSessao.Remove(s);
             ContarAsSessoes();
+        }
+
+        // ------------------------------------------------ o controle
+
+        static bool _inputDaSteam, _semControles;
+        static float _proximaConferencia;
+        const float EntreConferencias = 0.25f;
+        // a Steam leva um instante para ligar a vaga à sessão, e pode responder "ninguém" no meio da troca: tirar o controle do
+        // convidado pede a mesma resposta por um segundo inteiro. Dar a ele é na hora
+        const float ParaVoltarAMaquina = 1f;
+        static readonly Dictionary<int, float> _daMaquinaDesde = new Dictionary<int, float>();
+        static readonly Dictionary<int, string> _ultimoRelato = new Dictionary<int, string>();
+
+        /// <summary>
+        /// De quem é cada controle, enquanto houver convidado: a vaga XInput do <c>Gamepad</c>, o controle da Steam naquela
+        /// vaga (<c>GetControllerForGamepadIndex</c>) e a sessão dele (<c>GetRemotePlaySessionID</c>, 0 sem sessão). Pergunta
+        /// de novo a cada 0,25 s, e não só na chegada: a resposta atrasa, e o mesmo <c>Gamepad</c> troca de dono quando o
+        /// controle sai do anfitrião e é ligado no convidado.
+        ///
+        /// O jogo não usa o Steam Input (os controles chegam pelo XInput), e a <c>ISteamInput</c> só é iniciada aqui, com o
+        /// primeiro convidado: a partida sem ele fica como era. A doc não diz se a <c>GetRemotePlaySessionID</c> responde num
+        /// jogo assim; por isso o relato no log, que mostra o que a Steam respondeu de cada controle.
+        ///
+        /// Uma falha daqui não derruba o teclado e o mouse do convidado.
+        /// </summary>
+        static void ConferirOsControles()
+        {
+            if (_semControles || (EntradaRemota.SessoesAbertas == 0 && EntradaRemota.Controles.Count == 0)) return;
+            float agora = Time.realtimeSinceStartup;
+            if (agora < _proximaConferencia) return;
+            _proximaConferencia = agora + EntreConferencias;
+            try
+            {
+                if (!_inputDaSteam)
+                {
+                    // false: quem atualiza é o RunCallbacks, que o SteamRuntime já chama a cada quadro
+                    if (!SteamInput.Init(false))
+                    {
+                        _semControles = true;
+                        Debug.LogWarning("[Steam] a ISteamInput não iniciou: o controle do convidado chega como se fosse da máquina.");
+                        return;
+                    }
+                    _inputDaSteam = true;
+                    return;   // os controles aparecem no RunCallbacks seguinte
+                }
+                for (int i = 0; i < Gamepad.all.Count; i++)
+                {
+                    var g = Gamepad.all[i];
+                    // sem vaga XInput, o controle não veio da Steam (o virtual de um teste, o HID direto): ela não opina sobre
+                    // ele. Sem isto, com a Steam aberta, a marca posta por um teste era desfeita em um segundo
+                    int vaga = EntradaRemota.VagaDoXInput(g);
+                    if (vaga < 0) continue;
+                    var daSteam = SteamInput.GetControllerForGamepadIndex(vaga);
+                    uint s = daSteam.m_InputHandle != 0 ? SteamInput.GetRemotePlaySessionID(daSteam) : 0;
+                    // a sessão do próprio dono (o Remote Play na TV dele) é ele jogando, e não um convidado
+                    bool deLonge = s != 0 && SteamRemotePlay.BSessionRemotePlayTogether(new RemotePlaySessionID_t(s));
+                    Relatar(g, vaga, daSteam.m_InputHandle != 0, s, deLonge);
+                    if (deLonge || !EntradaRemota.EhRemoto(g))
+                    {
+                        _daMaquinaDesde.Remove(g.deviceId);
+                        if (deLonge) EntradaRemota.MarcarControle(g, true);
+                    }
+                    else if (!_daMaquinaDesde.TryGetValue(g.deviceId, out var desde)) _daMaquinaDesde[g.deviceId] = agora;
+                    else if (agora - desde >= ParaVoltarAMaquina)
+                    {
+                        _daMaquinaDesde.Remove(g.deviceId);
+                        EntradaRemota.MarcarControle(g, false);
+                    }
+                }
+            }
+            catch (Exception e)
+            {
+                _semControles = true;
+                Debug.LogWarning("[Steam] parou de conferir de quem é cada controle: " + e.Message);
+            }
+        }
+
+        // uma linha por controle, e outra só quando a resposta da Steam muda
+        static void Relatar(Gamepad g, int vaga, bool naSteam, uint sessao, bool deLonge)
+        {
+            string r = "vaga " + vaga + (naSteam ? ", com controle da Steam" : ", sem controle da Steam") + ", sessão " + sessao + (deLonge ? " (convidado)" : "");
+            if (_ultimoRelato.TryGetValue(g.deviceId, out var antes) && antes == r) return;
+            _ultimoRelato[g.deviceId] = r;
+            Debug.Log("[Steam] o controle " + g.name + ": " + r);
         }
 
         static void Drenar()
@@ -236,7 +325,10 @@ namespace PhiloGames.Plataforma.SteamIntegracao
         {
             InputSystem.onBeforeUpdate -= AntesDaEntrada;
             _ouvindo = _ligada = _tentou = _avisou = _desistiu = _saindo = false;
-            _proximaTentativa = 0f;
+            _inputDaSteam = _semControles = false;
+            _proximaTentativa = _proximaConferencia = 0f;
+            _daMaquinaDesde.Clear();
+            _ultimoRelato.Clear();
             _daPessoa.Clear();
             _pessoaDaSessao.Clear();
             _conectou = null;
