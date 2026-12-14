@@ -1,0 +1,42 @@
+{
+    "name": "PhiloGames.Plataforma.Steam.EntradaRemota",
+    "rootNamespace": "PhiloGames.Plataforma.SteamIntegracao",
+    "references": [
+        "PhiloGames.Plataforma",
+        "PhiloGames.Plataforma.Steam",
+        "PhiloGames.Plataforma.EntradaRemota",
+        "Unity.InputSystem",
+        "com.rlabrecque.steamworks.net"
+    ],
+    "includePlatforms": [
+        "Editor",
+        "LinuxStandalone64",
+        "macOSStandalone",
+        "WindowsStandalone32",
+        "WindowsStandalone64"
+    ],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [
+        "PHILOGAMES_STEAMWORKS_REMOTE_PLAY",
+        "PHILOGAMES_INPUT_SYSTEM",
+        "!PHILOGAMES_SEM_STEAM",
+        "!DISABLESTEAMWORKS"
+    ],
+    "versionDefines": [
+        {
+            "name": "com.rlabrecque.steamworks.net",
+            "expression": "2025.164.1",
+            "define": "PHILOGAMES_STEAMWORKS_REMOTE_PLAY"
+        },
+        {
+            "name": "com.unity.inputsystem",
+            "expression": "1.14.0",
+            "define": "PHILOGAMES_INPUT_SYSTEM"
+        }
+    ],
+    "noEngineReferences": false
+}

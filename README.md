@@ -17,6 +17,8 @@ PhiloGames.
 | `EspelhoDeConquistas` | o que o jogador ganhou, num arquivo nosso (`conquistas.json` no `persistentDataPath`): responde sempre, com ou sem loja |
 | `ConfiguracaoDaLoja` | o asset do jogo com o App ID da Steam |
 | `LojaSteam` (assembly `PhiloGames.Plataforma.Steam`) | inicia a Steam, mantém os callbacks, desliga ao sair; conquistas e overlay |
+| `EntradaRemota` (assembly `PhiloGames.Plataforma.EntradaRemota`) | o teclado e o mouse de cada convidado do Remote Play Together, como aparelhos do Input System à parte dos da máquina |
+| `EntradaRemotaDaSteam` (assembly `PhiloGames.Plataforma.Steam.EntradaRemota`) | liga a entrada direta da Steam e traduz os eventos para a `EntradaRemota`; sobe sozinha |
 | `ConferenciaDaBuild` (editor) | depois da build de PC: avisa se a DLL da Steam não foi junto, se falta App ID, ou se há `steam_appid.txt` na pasta |
 | `Tools~/steam-deploy/subir.ps1` | sobe a build pelo SteamPipe, conferindo antes o que ele não confere |
 
@@ -25,7 +27,7 @@ PhiloGames.
 No `Packages/manifest.json` do jogo, as duas linhas:
 
 ```json
-"com.philogames.plataforma": "https://github.com/philogames/unity-plataforma.git#0.1.0",
+"com.philogames.plataforma": "https://github.com/philogames/unity-plataforma.git#0.2.0",
 "com.rlabrecque.steamworks.net": "https://github.com/rlabrecque/Steamworks.NET.git?path=/com.rlabrecque.steamworks.net#2025.164.1",
 ```
 
@@ -75,6 +77,22 @@ cena. Sem a Steam (cliente fechado, conta sem o app), o jogo roda inteiro, e o l
 **Jogo sem conquista** (uma demo) não chama `RegistrarCatalogo` nem `Desbloquear`: o espelho nunca toca o
 disco. A doc da Steam recomenda conquistas desligadas na demo.
 
+### O teclado e o mouse do convidado (Remote Play Together)
+
+Sem isto, a Steam mistura o teclado e o mouse do convidado aos do anfitrião (o controle dele já chega separado). O jogo
+com asmdef referencia o `PhiloGames.Plataforma.EntradaRemota`, e o resto é do coop dele:
+
+```csharp
+EntradaRemota.Chegou += convidado => jogador2.Parear(convidado.Aparelhos);   // o Parear é do jogo
+bool deLonge = EntradaRemota.EhRemoto(aparelho);   // para não dar o teclado do convidado ao jogador 1
+```
+
+- Os aparelhos nascem no primeiro gesto do convidado no teclado ou no mouse, e não na conexão. `ComConvidados` diz se
+  pode haver alguém de longe antes disso.
+- Num teste, `EntradaRemota.Registrar` com dois aparelhos simulados faz o papel da Steam.
+- A Steam pode recusar o pedido ao abrir o jogo: ele se repete enquanto houver convidado, e o log diz `[Steam] a entrada
+  direta do Remote Play ligada`.
+
 ## Contratos que não se mudam sem migrar
 
 - **`conquistas.json`, versão 1**: o Stone Cutter, publicado, já grava este arquivo na máquina dos
@@ -92,4 +110,6 @@ O procedimento está em [`Tools~/steam-deploy/LEIA-ME.md`](Tools~/steam-deploy/L
 - [Demos](https://partner.steamgames.com/doc/store/application/demos) — App ID próprio, overlay para a loja,
   conquistas desligadas
 - [SteamPipe](https://partner.steamgames.com/doc/sdk/uploading)
+- [ISteamRemotePlay](https://partner.steamgames.com/doc/api/ISteamRemotePlay) — `BEnableRemotePlayTogetherDirectInput`,
+  `GetInput`
 - [Steamworks.NET](https://github.com/rlabrecque/Steamworks.NET) (MIT)

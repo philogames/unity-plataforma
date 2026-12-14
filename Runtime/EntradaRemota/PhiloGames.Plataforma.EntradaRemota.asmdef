@@ -1,0 +1,24 @@
+{
+    "name": "PhiloGames.Plataforma.EntradaRemota",
+    "rootNamespace": "PhiloGames.Plataforma",
+    "references": [
+        "Unity.InputSystem"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [
+        "PHILOGAMES_INPUT_SYSTEM"
+    ],
+    "versionDefines": [
+        {
+            "name": "com.unity.inputsystem",
+            "expression": "1.14.0",
+            "define": "PHILOGAMES_INPUT_SYSTEM"
+        }
+    ],
+    "noEngineReferences": false
+}

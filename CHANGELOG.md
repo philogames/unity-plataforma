@@ -4,6 +4,16 @@ tipo: nota
 
 # Changelog
 
+## 0.2.0 — 2026-12-14
+
+- **Novo:** a `EntradaRemota`, que dá a cada convidado do Remote Play Together um teclado e um mouse virtuais do Input
+  System, separados dos do anfitrião. Veio do Diorama Theme Park, em dois assemblies próprios: só compilam com o Input
+  System 1.14 ou mais novo e, na parte da Steam, com o Steamworks.NET 2025.164.1 ou mais novo. O jogo sem eles continua
+  com o resto do pacote.
+- **Mudou em relação ao Diorama Theme Park:** a entrada direta era pedida uma vez só, ao abrir, e a recusa da Steam valia
+  até fechar o jogo. Agora o pedido se repete, a cada segundo, enquanto houver convidado na sessão. **Falta ver numa
+  sessão de Remote Play de verdade.**
+
 ## 0.1.0 — 2026-10-06
 
 Primeira versão, extraída da camada de plataforma do Stone Cutter (`Assets/_Plataforma/`).
