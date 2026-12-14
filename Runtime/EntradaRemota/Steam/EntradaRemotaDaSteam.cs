@@ -27,8 +27,8 @@ namespace PhiloGames.Plataforma.SteamIntegracao
     ///
     /// <b>Os aparelhos nascem no primeiro gesto</b> de teclado ou mouse do convidado, e não na conexão: o convidado só de
     /// controle (o caso comum) nunca ganha um teclado fantasma. E ficam por PESSOA (o SteamID), e não por sessão: o
-    /// convidado que cai e volta ganha uma sessão nova, e com aparelhos novos o jogador 2 ficaria sem os dele (o mesmo
-    /// que cai e volta tem o mesmo problema). Na queda, as teclas dele se soltam e os aparelhos ficam, parados.
+    /// convidado que cai e volta ganha uma sessão nova, e com aparelhos novos o jogador 2 ficaria sem os
+    /// dele. Na queda, as teclas dele se soltam e os aparelhos ficam, parados.
     /// </summary>
     static class EntradaRemotaDaSteam
     {
