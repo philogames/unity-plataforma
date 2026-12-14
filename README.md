@@ -27,7 +27,7 @@ PhiloGames.
 No `Packages/manifest.json` do jogo, as duas linhas:
 
 ```json
-"com.philogames.plataforma": "https://github.com/philogames/unity-plataforma.git#0.2.0",
+"com.philogames.plataforma": "https://github.com/philogames/unity-plataforma.git#0.2.1",
 "com.rlabrecque.steamworks.net": "https://github.com/rlabrecque/Steamworks.NET.git?path=/com.rlabrecque.steamworks.net#2025.164.1",
 ```
 

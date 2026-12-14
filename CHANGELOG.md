@@ -4,6 +4,12 @@ tipo: nota
 
 # Changelog
 
+## 0.2.1 — 2026-12-14
+
+- **Corrigido:** a build IL2CPP podia sair **sem a Steam, e sem erro nenhum**. O linker da Unity remove o assembly de
+  pacote que nenhum código do jogo referencia, e os dois da Steam se registram sozinhos. Os dois levam agora o
+  `AlwaysLinkAssembly`. A 0.1.0 tem o mesmo defeito; a build Mono da demo do HuniKuin não foi afetada.
+
 ## 0.2.0 — 2026-12-14
 
 - **Novo:** a `EntradaRemota`, que dá a cada convidado do Remote Play Together um teclado e um mouse virtuais do Input
